@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebGIS Analisis Spasial</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Leaflet CSS untuk Peta Interaktif -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    /* Navbar */
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      z-index: 1000;
+    }
+
+    .nav-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 1rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo {
+      font-weight: 700;
+      font-size: 1.15rem;
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    nav ul {
+      list-style: none;
+      display: flex;
+      gap: 1.5rem;
+    }
+
+    nav a {
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 500;
+      font-size: 0.95rem;
+      transition: color 0.2s;
+    }
+
+    nav a:hover {
+      color: var(--primary);
+    }
+
+    /* Hero Section (#beranda) */
+    #beranda {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6rem 1.5rem 4rem;
+      background: linear-gradient(135deg, #0f172a 0%, #0f766e 100%);
+      color: #ffffff;
+    }
+
+    .hero-content {
+      max-width: 760px;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      padding: 0.35rem 0.9rem;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 999px;
+      font-size: 0.85rem;
+      margin-bottom: 1.25rem;
+      letter-spacing: 0.3px;
+    }
+
+    .hero-content h1 {
+      font-size: clamp(2rem, 5vw, 3.25rem);
+      line-height: 1.2;
+      margin-bottom: 1rem;
+      font-weight: 700;
+    }
+
+    .hero-content p {
+      font-size: 1.05rem;
+      color: #e2e8f0;
+      margin-bottom: 2rem;
+    }
+
+    .btn-primary {
+      display: inline-block;
+      background: #ffffff;
+      color: var(--primary-dark);
+      padding: 0.85rem 1.75rem;
+      border-radius: 8px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Section General */
+    section {
+      padding: 5rem 1.5rem;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .section-title {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+
+    .section-title h2 {
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .section-title p {
+      color: var(--muted);
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    /* Statistik Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      padding: 1.75rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .stat-card h3 {
+      font-size: 2rem;
+      color: var(--primary);
+      margin-bottom: 0.25rem;
+    }
+
+    .stat-card p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    /* Peta Interaktif */
+    .map-wrapper {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+    }
+
+    #map {
+      width: 100%;
+      height: 520px;
+    }
+
+    /* Fitur / Metodologi Grid */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .info-card {
+      background: var(--surface);
+      padding: 1.75rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .info-card h3 {
+      font-size: 1.15rem;
+      margin-bottom: 0.5rem;
+      color: var(--primary-dark);
+    }
+
+    .info-card p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    /* Footer */
+    footer {
+      background: #0f172a;
+      color: #cbd5e1;
+      text-align: center;
+      padding: 2rem 1.5rem;
+      font-size: 0.9rem;
+    }
+
+    /* Responsive Mobile */
+    @media (max-width: 640px) {
+      nav ul {
+        gap: 1rem;
+        font-size: 0.85rem;
+      }
+      #map {
+        height: 400px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navbar -->
+  <header>
+    <div class="nav-container">
+      <a href="#beranda" class="logo">WebGIS Spasial</a>
+      <nav>
+        <ul>
+          <li><a href="#beranda">Beranda</a></li>
+          <li><a href="#ringkasan">Ringkasan</a></li>
+          <li><a href="#peta">Peta</a></li>
+          <li><a href="#tentang">Tentang</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section id="beranda">
+    <div class="hero-content">
+      <span class="hero-badge">Sistem Informasi Geografis</span>
+      <h1>Analisis &amp; Visualisasi Data Spasial Interaktif</h1>
+      <p>
+        Platform WebGIS berbasis GitHub Pages untuk menampilkan sebaran fasilitas,
+        analisis aksesibilitas, dan informasi kewilayahan secara interaktif.
+      </p>
+      <a href="#peta" class="btn-primary">Jelajahi Peta Interaktif</a>
+    </div>
+  </section>
+
+  <!-- Ringkasan Statistik -->
+  <section id="ringkasan">
+    <div class="container">
+      <div class="section-title">
+        <h2>Ringkasan Wilayah</h2>
+        <p>Ganti angka dan label di bawah ini sesuai dengan hasil analisis datamu.</p>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <h3>16</h3>
+          <p>Kecamatan Terpetakan</p>
+        </div>
+        <div class="stat-card">
+          <h3>177</h3>
+          <p>Kelurahan / Desa</p>
+        </div>
+        <div class="stat-card">
+          <h3>373,7 km²</h3>
+          <p>Luas Wilayah Studi</p>
+        </div>
+        <div class="stat-card">
+          <h3>2026</h3>
+          <p>Tahun Data</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Peta Interaktif -->
+  <section id="peta" style="background: #f1f5f9;">
+    <div class="container">
+      <div class="section-title">
+        <h2>Peta Interaktif</h2>
+        <p>Gunakan fitur zoom dan klik pada marker untuk melihat informasi detail lokasi.</p>
+      </div>
+      <div class="map-wrapper">
+        <div id="map"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tentang / Metodologi -->
+  <section id="tentang">
+    <div class="container">
+      <div class="section-title">
+        <h2>Metodologi &amp; Sumber Data</h2>
+        <p>Penjelasan singkat mengenai pendekatan analisis dan perangkat yang digunakan.</p>
+      </div>
+      <div class="card-grid">
+        <div class="info-card">
+          <h3>Pengumpulan Data</h3>
+          <p>Data batas administrasi, jaringan jalan, dan titik fasilitas dikumpulkan dari sumber resmi dan diolah menggunakan QGIS.</p>
+        </div>
+        <div class="info-card">
+          <h3>Analisis Spasial</h3>
+          <p>Pemodelan spasial dilakukan untuk mengukur tingkat keterjangkauan, distribusi, serta kepadatan area layanan.</p>
+        </div>
+        <div class="info-card">
+          <h3>Publikasi WebGIS</h3>
+          <p>Visualisasi dibangun menggunakan HTML, CSS, dan Leaflet.js sehingga ringan dan mudah di-deploy di GitHub Pages.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <p>&copy; 2026 WebGIS Analisis Spasial. Dibuat dengan HTML, CSS &amp; Leaflet.js.</p>
+  </footer>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // Inisialisasi Peta (Default koordinat: Kota Semarang)
+    const map = L.map('map').setView([-6.966667, 110.416664], 12);
+
+    // Basemap OpenStreetMap
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Contoh Marker (Bisa diganti dengan GeoJSON dari QGIS)
+    const titikLokasi = [
+      {
+        nama: "Pusat Kota (Simpang Lima)",
+        koordinat: [-6.9904, 110.4229],
+        deskripsi: "Titik referensi pusat aktivitas kota."
+      },
+      {
+        nama: "Area Pelabuhan / Utara",
+        koordinat: [-6.9535, 110.4256],
+        deskripsi: "Contoh marker wilayah utara."
+      },
+      {
+        nama: "Kawasan Pendidikan / Selatan",
+        koordinat: [-7.0521, 110.4381],
+        deskripsi: "Contoh marker wilayah selatan."
+      }
+    ];
+
+    titikLokasi.forEach(item => {
+      L.marker(item.koordinat)
+        .addTo(map)
+        .bindPopup(`<b>${item.nama}</b><br>${item.deskripsi}`);
+    });
+  </script>
+</body>
+</html>
